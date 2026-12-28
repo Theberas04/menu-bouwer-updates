@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: bijwerken
+  cancel-in-progress: false
+
 jobs:
   overnemen:
     runs-on: ubuntu-latest
@@ -16,20 +20,35 @@ jobs:
 
       - name: Nieuwste versie-informatie ophalen
         run: |
-          curl -sS --fail --retry 3 -o nieuw.json \
-            https://github.com/Theberas04/menu-bouwer/releases/latest/download/version.json
-          cat nieuw.json
+          # GitHub heeft na het uploaden van een asset even nodig voor de CDN het serveert;
+          # daarom blijven proberen tot we geldige JSON hebben.
+          for poging in $(seq 1 12); do
+            if curl -sS --fail --retry 2 -o nieuw.json \
+                 https://github.com/Theberas04/menu-bouwer/releases/latest/download/version.json \
+               && python3 -c "import json;json.load(open('nieuw.json'))" 2>/dev/null; then
+              echo "geldige versie-informatie na poging $poging"
+              cat nieuw.json
+              exit 0
+            fi
+            echo "poging $poging gaf geen geldige versie-informatie; 15 seconden wachten"
+            sleep 15
+          done
+          echo "geen geldige versie-informatie kunnen ophalen"
+          exit 1
 
       - name: Controle
         run: |
           python3 - <<'PY'
           import json, sys
           gegevens = json.load(open("nieuw.json"))
-          for veld in ("versie", "url", "sha256"):
+          for veld in ("versie", "url", "sha256", "bestand"):
               if not gegevens.get(veld):
                   sys.exit(f"veld {veld} ontbreekt in version.json")
           if len(gegevens["sha256"]) != 64:
               sys.exit("sha256 klopt niet")
+          import re
+          if not re.fullmatch(r"[0-9a-f]{64}", gegevens["sha256"]):
+              sys.exit("sha256 is geen geldige vingerafdruk")
           print("versie", gegevens["versie"], "gecontroleerd")
           PY
 
@@ -44,7 +63,7 @@ jobs:
               print("niets veranderd")
               raise SystemExit(0)
           pad.write_text(json.dumps(nieuw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          print("bijgewerkt naar", nieuw.get("versie"))
+          print("bijgewerkt naar", nieuw.get("versie"), nieuw.get("sha256", "")[:16])
           pathlib.Path("veranderd").write_text("ja", encoding="utf-8")
           PY
 
