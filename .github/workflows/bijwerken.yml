@@ -23,7 +23,7 @@ jobs:
           # GitHub heeft na het uploaden van een asset even nodig voor de CDN het serveert;
           # daarom blijven proberen tot we geldige JSON hebben.
           for poging in $(seq 1 12); do
-            if curl -sS --fail --retry 2 -o nieuw.json \
+            if curl -sSL --fail --retry 2 -o nieuw.json \
                  https://github.com/Theberas04/menu-bouwer/releases/latest/download/version.json \
                && python3 -c "import json;json.load(open('nieuw.json'))" 2>/dev/null; then
               echo "geldige versie-informatie na poging $poging"
