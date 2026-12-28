@@ -1,0 +1,58 @@
+name: Bijwerken
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  overnemen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Nieuwste versie-informatie ophalen
+        run: |
+          curl -sS --fail --retry 3 -o nieuw.json \
+            https://github.com/Theberas04/menu-bouwer/releases/latest/download/version.json
+          cat nieuw.json
+
+      - name: Controle
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          gegevens = json.load(open("nieuw.json"))
+          for veld in ("versie", "url", "sha256"):
+              if not gegevens.get(veld):
+                  sys.exit(f"veld {veld} ontbreekt in version.json")
+          if len(gegevens["sha256"]) != 64:
+              sys.exit("sha256 klopt niet")
+          print("versie", gegevens["versie"], "gecontroleerd")
+          PY
+
+      - name: update.json bijwerken
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          nieuw = json.load(open("nieuw.json"))
+          pad = pathlib.Path("update.json")
+          oud = json.loads(pad.read_text()) if pad.exists() else {}
+          if oud.get("versie") == nieuw.get("versie") and oud.get("sha256") == nieuw.get("sha256"):
+              print("niets veranderd")
+              raise SystemExit(0)
+          pad.write_text(json.dumps(nieuw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print("bijgewerkt naar", nieuw.get("versie"))
+          pathlib.Path("veranderd").write_text("ja", encoding="utf-8")
+          PY
+
+      - name: Vastleggen
+        run: |
+          if [ ! -f veranderd ]; then echo "geen wijziging om vast te leggen"; exit 0; fi
+          git config user.name "MenuBouwer-updates"
+          git config user.email "actions@users.noreply.github.com"
+          git add update.json
+          git commit -m "Nieuwste versie overgenomen uit menu-bouwer"
+          git push
