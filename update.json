@@ -1,8 +1,8 @@
 {
+  "notities": "Handleiding: stap 4 past nu binnen de pagina",
   "versie": "1.1",
-  "datum": "2026-12-28",
   "bestand": "MenuBouwer-Windows.zip",
-  "url": "https://github.com/Theberas04/menu-bouwer/releases/latest/download/MenuBouwer-Windows.zip",
-  "sha256": "63190fcff6b6371442eefaefc22bc9a493b124762ad8438b3b5ed28fbeeaeb66",
-  "notities": "Eerste versie met eigen venster en bijwerken."
+  "datum": "2026-12-28",
+  "sha256": "1ee837ea410b6b0321448bc6c788eca0f13c5361c79557dbaf9a24b40a57ede6",
+  "url": "https://github.com/Theberas04/menu-bouwer/releases/latest/download/MenuBouwer-Windows.zip"
 }
